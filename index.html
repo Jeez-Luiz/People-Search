@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TMDb People Searcher</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #121212;
+      color: #fff;
+      padding: 0;
+    }
+
+    header {
+      padding: 1rem;
+      background-color: #1f1f1f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header input {
+      padding: 0.5rem;
+      font-size: 1rem;
+      width: 60%;
+      border: none;
+      border-radius: 4px;
+    }
+
+    main {
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 80px;
+    }
+
+    .person-card {
+      background-color: #1e1e1e;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      position: relative;
+      height: 280px;  /* Fixed height for consistency */
+    }
+
+    .person-card:hover {
+      transform: scale(1.05);
+    }
+
+    .person-card img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .person-card h3 {
+      font-size: 1rem;
+      margin: 0.5rem;
+      color: #fff;
+    }
+
+    .person-card p {
+      color: #bbb;
+    }
+
+    #personModal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      overflow-y: auto;
+      padding: 2rem;
+    }
+
+    .person-content {
+      background: #222;
+      padding: 2rem;
+      max-width: 900px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+      overflow-y: auto;
+      max-height: 80vh;
+    }
+
+    .person-content img {
+      width: 100%;
+      height: 350px;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+
+    .person-text {
+      color: #ddd;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 20px;
+      background: none;
+      color: #fff;
+      font-size: 1.5rem;
+      border: none;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid #444;
+      margin-bottom: 1rem;
+    }
+
+    .tabs button {
+      background: none;
+      color: #fff;
+      padding: 10px 20px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .tabs button:hover {
+      background: #333;
+    }
+
+    .tabs button.active {
+      background: #1f1f1f;
+      border-bottom: 3px solid #fff;
+    }
+
+    .gallery img {
+      width: 100%;
+      max-width: 250px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    footer {
+      padding: 1rem;
+      text-align: center;
+      background: #1a1a1a;
+      color: #777;
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+    }
+
+    /* Custom Red Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background-color: #333;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background-color: #e50914;
+      border-radius: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: #ff1d24;
+    }
+
+    .review {
+      padding: 1rem;
+      background-color: #333;
+      border-radius: 5px;
+      margin-top: 1rem;
+    }
+
+    .review h4 {
+      margin: 0;
+      color: #fff;
+    }
+
+    .review p {
+      color: #bbb;
+    }
+
+    .person-modal-img {
+      width: 80%;
+      max-width: 400px;
+      margin: 0 auto;
+      display: block;
+      border-radius: 5px;
+    }
+
+    #previewModal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1001;
+    }
+
+    #previewModal img {
+      width: 90%;
+      height: auto;
+    }
+
+    #movieModal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1002;
+    }
+
+    #movieModal iframe {
+      width: 80%;
+      height: 80%;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h2>🔍 People Searcher</h2>
+    <input type="text" id="searchInput" placeholder="Search for people..." />
+  </header>
+
+  <main id="peopleGrid"></main>
+
+  <div id="personModal">
+    <div class="person-content">
+      <button class="close-btn" onclick="closePersonModal()">✖</button>
+      <img id="personImage" src="" alt="Person Image" />
+      <div class="person-text">
+        <h2 id="personName"></h2>
+        <p><strong>Known For:</strong> <span id="personKnownFor"></span></p>
+        <p><strong>Known As:</strong> <span id="personKnownAs"></span></p>
+        <p><strong>Date of Birth:</strong> <span id="personDOB"></span></p>
+        <p><strong>Age:</strong> <span id="personAge"></span></p>
+        <p><strong>Biography:</strong> <span id="personBio"></span></p>
+      </div>
+
+      <div class="tabs">
+        <button id="overviewTab" class="active" onclick="switchTab('overview')">Overview</button>
+        <button id="moviesTab" onclick="switchTab('movies')">Movies</button>
+        <button id="galleryTab" onclick="switchTab('gallery')">Gallery</button>
+      </div>
+
+      <div id="tabContent">
+        <div id="overview" class="tab-content">
+          <p id="personBioText"></p>
+        </div>
+        <div id="movies" class="tab-content" style="display: none;">
+          <div id="personMovies"></div>
+        </div>
+        <div id="gallery" class="tab-content" style="display: none;">
+          <div id="personGallery" class="gallery"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="previewModal">
+    <img id="previewImage" src="" alt="Image Preview" />
+  </div>
+
+  <div id="movieModal">
+    <button class="close-btn" onclick="closeMovieModal()">✖</button>
+    <iframe id="movieIframe" src="" frameborder="0"></iframe>
+  </div>
+
+  <footer>
+    Built with ❤️ using TMDb API | People Searcher Clone
+  </footer>
+
+  <script>
+    const API_KEY = '1f0e5c44ff4f9f3f67e260d1dd323a66'; // TMDb API key
+    const searchInput = document.getElementById('searchInput');
+    const peopleGrid = document.getElementById('peopleGrid');
+    const personModal = document.getElementById('personModal');
+    const previewModal = document.getElementById('previewModal');
+    const movieModal = document.getElementById('movieModal');
+
+    let currentPage = 1;
+    let isLoading = false;
+
+    async function fetchPeople(query, page = 1) {
+      const url = `https://api.themoviedb.org/3/search/person?api_key=${API_KEY}&query=${query}&page=${page}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return data.results;
+    }
+
+    function displayPeople(people) {
+      peopleGrid.innerHTML = people.map(person => `
+        <div class="person-card" onclick="showPersonDetails(${person.id})">
+          <img src="https://image.tmdb.org/t/p/w500${person.profile_path}" alt="${person.name}" />
+          <h3>${person.name}</h3>
+          <p>Known For: ${person.known_for_department}</p>
+        </div>
+      `).join('');
+    }
+
+    async function showPersonDetails(personId) {
+      const url = `https://api.themoviedb.org/3/person/${personId}?api_key=${API_KEY}&append_to_response=movie_credits,images`;
+      const res = await fetch(url);
+      const person = await res.json();
+
+      document.getElementById('personImage').src = `https://image.tmdb.org/t/p/w500${person.profile_path}`;
+      document.getElementById('personName').textContent = person.name;
+      document.getElementById('personKnownFor').textContent = person.known_for_department;
+      document.getElementById('personKnownAs').textContent = person.also_known_as.join(', ');
+      document.getElementById('personDOB').textContent = person.birthday;
+      document.getElementById('personAge').textContent = new Date().getFullYear() - new Date(person.birthday).getFullYear();
+      document.getElementById('personBioText').textContent = person.biography;
+
+      const movies = person.movie_credits.cast.slice(0, 5);
+      document.getElementById('personMovies').innerHTML = movies.map(movie => `
+        <div onclick="openMovieEmbed('${movie.id}')">
+          <img src="https://image.tmdb.org/t/p/w500${movie.poster_path}" alt="${movie.title}" />
+          <p>${movie.title}</p>
+        </div>
+      `).join('');
+
+      const gallery = person.images.profiles.slice(0, 5);
+      document.getElementById('personGallery').innerHTML = gallery.map(img => `
+        <img src="https://image.tmdb.org/t/p/w500${img.file_path}" alt="Gallery Image" onclick="showImagePreview('https://image.tmdb.org/t/p/w500${img.file_path}')" />
+      `).join('');
+
+      personModal.style.display = 'flex';
+    }
+
+    function closePersonModal() {
+      personModal.style.display = 'none';
+    }
+
+    function switchTab(tab) {
+      const tabs = document.querySelectorAll('.tab-content');
+      tabs.forEach(tabContent => tabContent.style.display = 'none');
+      document.getElementById(tab).style.display = 'block';
+
+      const buttons = document.querySelectorAll('.tabs button');
+      buttons.forEach(button => button.classList.remove('active'));
+      document.getElementById(`${tab}Tab`).classList.add('active');
+    }
+
+    function showImagePreview(url) {
+      document.getElementById('previewImage').src = url;
+      previewModal.style.display = 'flex';
+    }
+
+    previewModal.addEventListener('click', () => {
+      previewModal.style.display = 'none';
+    });
+
+    // Movie Embed
+    function openMovieEmbed(movieId) {
+      const iframeSrc = `https://vidsrc.su/embed/${movieId}`;
+      const iframe = document.getElementById('movieIframe');
+      iframe.src = iframeSrc;
+      movieModal.style.display = 'flex';
+    }
+
+    function closeMovieModal() {
+      document.getElementById('movieIframe').src = ''; // Reset iframe source
+      movieModal.style.display = 'none';
+    }
+
+    // Infinite scroll
+    async function loadMorePeople() {
+      if (isLoading) return;
+      isLoading = true;
+
+      currentPage++;
+      const people = await fetchPeople(searchInput.value, currentPage);
+      displayPeople(people);
+
+      isLoading = false;
+    }
+
+    // Debounce search input
+    function debounce(fn, delay) {
+      let timeoutId;
+      return (...args) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => fn(...args), delay);
+      };
+    }
+
+    searchInput.addEventListener('input', debounce(async () => {
+      currentPage = 1;
+      const people = await fetchPeople(searchInput.value, currentPage);
+      displayPeople(people);
+    }, 500));
+
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 100) {
+        loadMorePeople();
+      }
+    });
+
+    // Initialize the searcher
+    async function init() {
+      const people = await fetchPeople();
+      displayPeople(people);
+    }
+
+    init();
+  </script>
+</body>
+</html>
